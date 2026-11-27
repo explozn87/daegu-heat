@@ -21,6 +21,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: 예보 받아 현장별 계산
         if: github.event_name != 'push'
+        continue-on-error: true
         run: python gen.py
       - name: 갱신본 저장
         if: github.event_name != 'push'

@@ -19,7 +19,12 @@ def pred(x):
 def fetch(date,hist,end=None):
     base="https://historical-forecast-api.open-meteo.com/v1/forecast" if hist else "https://api.open-meteo.com/v1/forecast"
     u=f"{base}?latitude=35.878&longitude=128.653&start_date={date}&end_date={end or date}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover&timezone=Asia%2FSeoul"
-    return json.loads(urllib.request.urlopen(u,timeout=60).read())["hourly"]
+    import time
+    for k in range(6):
+        try: return json.loads(urllib.request.urlopen(u,timeout=90).read())["hourly"]
+        except Exception as e:
+            if k==5: raise
+            time.sleep(20*(k+1))
 obs={}
 try:
     for r in json.load(open(ASOS,encoding="utf-8")):
