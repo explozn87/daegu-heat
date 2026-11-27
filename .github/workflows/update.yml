@@ -1,0 +1,34 @@
+name: 내일 예보 갱신
+on:
+  schedule:
+    - cron: "0 20 * * *"   # 매일 05:00 KST
+    - cron: "30 8 * * *"   # 매일 17:30 KST
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.dep.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: 예보 받아 현장별 계산
+        if: github.event_name != 'push'
+        run: python gen.py
+      - name: 갱신본 저장
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "heat-bot"; git config user.email "heat-bot@users.noreply.github.com"
+          git add data.json; git diff --cached --quiet || (git commit -m "내일 예보 갱신" && git push)
+      - run: mkdir _site && cp index.html data.json _site/ && touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: dep
+        uses: actions/deploy-pages@v4

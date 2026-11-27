@@ -1,0 +1,9 @@
+[
+ {"id":"seomun","name":"서문시장 일대","kind":"전통시장","cat":"traditional_markets","lat":35.8690,"lon":128.5805},
+ {"id":"chilseong","name":"칠성시장 일대","kind":"전통시장","cat":"traditional_markets","lat":35.8775,"lon":128.6035},
+ {"id":"seongseo","name":"성서산업단지","kind":"산업단지","cat":"industrial_area","lat":35.8430,"lon":128.4960},
+ {"id":"3gongdan","name":"제3산업단지(노원동)","kind":"노후 산단","cat":"industrial_area","lat":35.8950,"lon":128.5790},
+ {"id":"yeomsaek","name":"염색산업단지(비산동)","kind":"노후 산단","cat":"industrial_area","lat":35.8835,"lon":128.5660},
+ {"id":"pyeongni","name":"평리동 재개발 구역","kind":"재개발 현장","cat":"residential_area","lat":35.8735,"lon":128.5560},
+ {"id":"daebong","name":"대봉동 도심 정비 구역","kind":"재개발 현장","cat":"residential_area","lat":35.8600,"lon":128.6030}
+]
