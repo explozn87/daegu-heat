@@ -272,7 +272,7 @@ fetch("data.json").then(r=>r.json()).then(j=>{
   $("siteSel").onchange=e=>{siteId=e.target.value;render()};
   $("days").innerHTML=D.days.map((d,i)=>`<button class="day" type="button" id="day-${i}">${d.kind==="live"?"내일":"지난여름 "+d.date.slice(5).replace("-","/")}</button>`).join("");
   document.querySelectorAll(".day").forEach((b,i)=>b.onclick=()=>{dayIdx=i;render()});
-  $("how").textContent=`기상 예보를 대구 대표 관측지점 실측으로 시각별 보정한 뒤, 현장의 성격(시장·산단·주거, 위성 표면온도, 녹지)에 따라 더 더워지는 정도를 AI가 더합니다. 이 AI는 서울 거리 센서 784곳으로 학습했고, 계측하지 않은 센서에서 33℃ 이상 놓친 시간을 80% 줄였습니다. 현장에 계측기를 한 달 두면 그 현장의 실측으로 다시 맞춥니다. 휴식 기준은 산업안전보건기준에 관한 규칙 제559·560조와 고용노동부 폭염 대응지침, 판정에 0.5℃ 안전 여유를 둡니다. 자료 갱신 ${D.made.replace("T"," ")}.`;
+  $("how").textContent=`기상 예보를 대구 대표 관측지점 실측으로 시각별 보정한 뒤, 현장의 성격(시장·산단·주거, 위성 표면온도, 녹지)에 따라 더 더워지는 정도를 AI가 더합니다. 이 AI는 서울 거리 센서 784곳으로 학습했고, 계측하지 않은 센서에서 33℃ 이상 놓친 시간을 80% 줄였습니다(위성·녹지·장소 유형만 쓴 판. 가까운 계측 현장 자료를 더하면 85%, 제안서 5-2). 현장에 계측기를 한 달 두면 그 현장의 실측으로 다시 맞춥니다. 휴식 기준은 산업안전보건기준에 관한 규칙 제559·560조와 고용노동부 폭염 대응지침, 판정에 0.5℃ 안전 여유를 둡니다. 자료 갱신 ${D.made.replace("T"," ")}.`;
   render();
 }).catch(()=>{$("hBig").textContent="자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."});
 document.getElementById("push").addEventListener("click",()=>{document.getElementById("push").classList.remove("on");document.getElementById("alerts").scrollIntoView({behavior:"smooth",block:"center"})});
