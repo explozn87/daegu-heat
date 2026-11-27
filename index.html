@@ -1,8 +1,13 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대구 현장더위 예보</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
+body{word-break:keep-all;overflow-wrap:anywhere}
 /* 레이아웃: 휴대폰 한 손 화면. 판정 한 장 → 내일 작업 배치 → 휴식 교대 → 공식값과 차이 → 알림 미리보기 → 다른 현장 */
 :root{
   --bg:#eef2f3; --card:#ffffff; --fg:#16202a; --muted:#5d6a76; --line:#dce3e7; --accent:#0e6b74;
@@ -76,8 +81,19 @@ select{font:inherit;font-size:17px;font-weight:700;color:var(--fg);background:va
 details{font-size:13px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--fg)}
 details p{margin:6px 0 0}
+.push{position:fixed;left:12px;right:12px;margin:0 auto;max-width:400px;top:10px;transform:translateY(-140%);z-index:50;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--s3);border-radius:16px;padding:11px 13px;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);cursor:pointer;font-size:14px;color:var(--fg)}
+.push.on{transform:translateY(0)}
+.push .ph{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:3px}
+.push b{display:block;font-size:15px;margin-bottom:2px}
+.alerts{display:grid;gap:8px;margin-bottom:8px}
+.al{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.al .who{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.al .msg{font-size:14px;white-space:pre-line}
+.al.r{border-left:5px solid var(--s3)} .al.o{border-left:5px solid var(--s2)} .al.e{border-left:5px solid var(--s4)}
+.rebtn{font:inherit;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer;justify-self:start;margin-bottom:8px}
 </style>
 
+<div class="push" id="push" role="alert" aria-live="assertive"></div>
 <div class="app">
   <div class="top">
     <div class="brand">대구 현장더위 AI</div>
@@ -106,6 +122,9 @@ details p{margin:6px 0 0}
     <h2>지금 먼저 챙길 사람 <span style="font-weight:400;color:var(--muted);font-size:13px">전자카드 출입 연동 · 15시 기준 예시 인원</span></h2>
     <div class="crew-sum" id="crewSum"></div>
     <div class="crew" id="crew"></div>
+    <h2 style="margin-top:14px">위험한 사람에게 바로 가는 알림 <span style="font-weight:400;color:var(--muted);font-size:13px">15시 예시</span></h2>
+    <div class="alerts" id="alerts"></div>
+    <button class="rebtn" type="button" id="rePush">폰 알림 다시 보기</button>
     <p class="miss" style="font-size:13px;color:var(--muted)">건설근로자 전자카드 출입 기록에서 누가 언제부터 현장에 있었는지를 바로 가져옵니다. 쉼터 태그로 실제 휴식을 기록합니다. 33℃ 이상에 오래 서 있던 사람, 더위에 아직 적응하지 못한 신규·복귀자에게 먼저 휴식 알림이 갑니다.</p>
   </section>
 
@@ -198,6 +217,22 @@ function render(){
   $("crewSum").innerHTML=`<div><b>28명</b><span>지금 현장 인원</span></div><div><b>${anyHot?ppl.filter(p=>p.newbie).length:0}명</b><span>더위 적응 전 신규·복귀</span></div><div><b>${ppl.filter(p=>p.overdue).length}명</b><span>휴식 2시간 넘김</span></div>`;
   $("crew").innerHTML=anyHot?ppl.slice(0,4).map(p=>{const tags=[];if(p.overdue)tags.push(["지금 휴식","s3"]);if(p.newbie)tags.push([`출입 ${p.days}일째`,"s2"]);
     return `<div class="pp"><span>${p.n} · ${p.job}<small>${p.inT} 출입 · 33℃ 이상 ${p.ex}시간 노출 · 마지막 휴식 ${p.lastRest}</small></span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${tags.map(([t,k])=>`<span class="pill" style="background:var(--${k});color:var(${k==="s3"?"--ink-dark":"--ink-light"})">${t}</span>`).join("")||`<span class="pill" style="background:var(--s0)">양호</span>`}</span></div>`}).join(""):`<p class="miss">이 날은 15시까지 33℃ 이상 시간이 없어 따로 챙길 사람이 없습니다.</p>`;
+  // 위험 알림: 반장 폰 → 본인 폰 → 10분 안에 쉼터 태그가 없으면 안전관리자
+  const risky=anyHot?ppl.filter(p=>p.overdue||(p.newbie&&p.ex>0)):[];
+  const AL=[];
+  risky.slice(0,2).forEach(p=>{
+    const why=p.overdue?(p.lastRest==="—"?`33℃ 이상 ${p.ex}시간째인데 출입 뒤 한 번도 쉬지 않았습니다`:`33℃ 이상 ${p.ex}시간째, 마지막 휴식 ${p.lastRest} 뒤로 2시간이 넘었습니다`):`출입 ${p.days}일째라 더위에 아직 적응하지 못했고, 33℃ 이상 ${p.ex}시간째입니다`;
+    AL.push({c:p.overdue?"r":"o",to:"반장 폰 · 푸시",t:"15:00",m:`${p.n}(${p.job}) 지금 쉬게 하세요.
+${why}. 쉼터에서 20분, 물과 그늘.`});
+    AL.push({c:p.overdue?"r":"o",to:`${p.n} 본인 폰 · 알림톡`,t:"15:00",m:`지금 쉼터에서 20분 쉬세요. 쉼터 단말기에 카드를 찍으면 휴식이 기록됩니다.${p.newbie?"\n현장에 온 지 얼마 안 돼 더위에 더 약할 수 있습니다. 어지럽거나 머리가 아프면 바로 반장에게 알리세요.":""}`});
+  });
+  if(risky.length){const p=risky[0];AL.push({c:"e",to:"안전관리자 폰 · 재알림",t:"15:10",m:`${p.n} 쉼터 태그가 10분째 없습니다. 직접 확인해 주세요.`});}
+  $("alerts").innerHTML=AL.length?AL.map(a=>`<div class="al ${a.c}"><div class="who"><span>${a.to}</span><span>${a.t}</span></div><div class="msg">${a.m}</div></div>`).join("")+(risky.length>2?`<p class="miss" style="font-size:13px;color:var(--muted)">이 밖에 ${risky.slice(2).map(p=>p.n).join("·")}에게도 같은 알림이 나갑니다.</p>`:""):`<p class="miss">이 시각에는 휴식 알림이 나갈 사람이 없습니다.</p>`;
+  $("rePush").style.display=AL.length?"":"none";
+  window.__push=()=>{const el=$("push");clearTimeout(window.__pt);clearTimeout(window.__pt2);el.classList.remove("on");if(!risky.length)return;
+    const p=risky[0];el.innerHTML=`<div class="ph"><span>현장더위 · ${site.name}</span><span>지금</span></div><b>⚠ ${p.n} 지금 휴식</b>${p.overdue?`33℃ 이상 ${p.ex}시간째 · ${p.lastRest==="—"?"출입 뒤 휴식 없음":"마지막 휴식 "+p.lastRest}`:`출입 ${p.days}일째 · 33℃ 이상 ${p.ex}시간째`}${risky.length>1?` · 외 ${risky.length-1}명`:""}`;
+    window.__pt2=setTimeout(()=>el.classList.add("on"),900);window.__pt=setTimeout(()=>el.classList.remove("on"),7900)};
+  window.__push();
   // 주간 전망
   const wk=(day.week||{})[siteId]||[];
   const wst=w=>w.stop>0?3:w.rest>0?2:(w.max+MARGIN>=31?1:0);
@@ -240,4 +275,6 @@ fetch("data.json").then(r=>r.json()).then(j=>{
   $("how").textContent=`기상 예보를 대구 대표 관측지점 실측으로 시각별 보정한 뒤, 현장의 성격(시장·산단·주거, 위성 표면온도, 녹지)에 따라 더 더워지는 정도를 AI가 더합니다. 이 AI는 서울 거리 센서 784곳으로 학습했고, 계측하지 않은 센서에서 33℃ 이상 놓친 시간을 80% 줄였습니다. 현장에 계측기를 한 달 두면 그 현장의 실측으로 다시 맞춥니다. 휴식 기준은 산업안전보건기준에 관한 규칙 제559·560조와 고용노동부 폭염 대응지침, 판정에 0.5℃ 안전 여유를 둡니다. 자료 갱신 ${D.made.replace("T"," ")}.`;
   render();
 }).catch(()=>{$("hBig").textContent="자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."});
+document.getElementById("push").addEventListener("click",()=>{document.getElementById("push").classList.remove("on");document.getElementById("alerts").scrollIntoView({behavior:"smooth",block:"center"})});
+document.getElementById("rePush").addEventListener("click",()=>window.__push&&window.__push());
 </script>
